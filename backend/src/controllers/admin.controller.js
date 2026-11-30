@@ -118,6 +118,15 @@ async function editarRestaurante(req, res) {
   res.json({ ok: true, advertencia });
 }
 
+/** PATCH {oculto: boolean} — oculto, el sitio público responde 404 para ese restaurante; el panel lo sigue mostrando. */
+async function ocultarRestaurante(req, res) {
+  const id = idDe(req.params.id);
+  if (typeof req.body?.oculto !== 'boolean') throw error(400, 'Datos inválidos');
+  await permitir(req, id);
+  existe(await Restaurante.cambiarOculto(id, req.body.oculto));
+  res.json({ ok: true });
+}
+
 async function eliminarRestaurante(req, res) {
   const id = idDe(req.params.id);
   await permitir(req, id);
@@ -223,7 +232,7 @@ async function eliminarComentario(req, res) {
 }
 
 module.exports = {
-  listaRestaurantes, crearRestaurante, detalleRestaurante, editarRestaurante, eliminarRestaurante,
+  listaRestaurantes, crearRestaurante, detalleRestaurante, editarRestaurante, ocultarRestaurante, eliminarRestaurante,
   crearCarta, verCarta, editarCarta, eliminarCarta,
   crearCategoria, verCategoria, editarCategoria, eliminarCategoria,
   crearItem, verItem, editarItem, eliminarItem,
