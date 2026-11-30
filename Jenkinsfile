@@ -64,6 +64,10 @@ pipeline {
 
   post {
     always {
+      // Informe en Jenkins: resultado por prueba (Vitest + Jest, con tendencia) y el informe de OWASP ZAP en su propia pestaña
+      junit allowEmptyResults: true, testResults: 'reportes/junit-*.xml'
+      publishHTML(target: [reportName: 'OWASP ZAP', reportDir: 'reportes', reportFiles: 'zap-baseline.html',
+                           allowMissing: true, keepAll: true, alwaysLinkToLastBuild: true])
       archiveArtifacts artifacts: 'reportes/**', allowEmptyArchive: true
       sh 'rm -rf .despliegue'                      // los secretos no quedan en el espacio de trabajo
       sh 'docker image prune -f >/dev/null || true'

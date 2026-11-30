@@ -68,13 +68,19 @@ dependencias() {
   done
 }
 
-# La salida de las pruebas también queda en reportes/ como evidencia (pipefail conserva el código de salida a través de tee)
+# La salida de las pruebas también queda en reportes/ como evidencia (pipefail conserva el código de salida a través de tee),
+# junto con el resultado por prueba en formato JUnit (junit-*.xml) que Jenkins muestra en "Test Result" y como tendencia.
 pruebas() {
   paso "Frontend: lint (reglas de seguridad y anti-XSS) + pruebas (Vitest)"
-  docker run --rm -v "${RAIZ}/frontend":/app -w /app "${NODE_IMG}" \
-    sh -c "npm ci --no-audit --no-fund && npm run lint && npm test" 2>&1 | tee "${REPORTES}/pruebas-frontend.log"
+  docker run --rm -v "${RAIZ}/frontend":/app -v "${REPORTES}":/reportes -w /app "${NODE_IMG}" \
+    sh -c "npm ci --no-audit --no-fund && npm run lint && npm test -- --reporter=default --reporter=junit --outputFile.junit=/reportes/junit-frontend.xml" \
+    2>&1 | tee "${REPORTES}/pruebas-frontend.log"
   paso "Backend: lint + pruebas (Jest + Supertest contra PostgreSQL) + npm audit, en el ambiente QA"
-  "${COMPOSE[@]}" up --build --abort-on-container-exit --exit-code-from pruebas db pruebas 2>&1 | tee "${REPORTES}/pruebas-backend.log"
+  local codigo=0
+  "${COMPOSE[@]}" up --build --abort-on-container-exit --exit-code-from pruebas db pruebas 2>&1 | tee "${REPORTES}/pruebas-backend.log" || codigo=$?
+  # se copia aunque una prueba falle: así Jenkins muestra cuál falló
+  "${COMPOSE[@]}" cp pruebas:/tmp/junit-backend.xml "${REPORTES}/junit-backend.xml" || true
+  return "${codigo}"
 }
 
 imagenes() {
