@@ -26,3 +26,4 @@ services:
       DB_NAME: pnk_test
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
+      JEST_JUNIT_OUTPUT_FILE: /tmp/junit-backend.xml   # resultado por prueba para Jenkins (jenkins/controles.sh lo copia)
