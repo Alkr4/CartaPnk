@@ -39,7 +39,13 @@ pipeline {
 
     stage('Lint y pruebas (QA)') {
       steps { sh './jenkins/controles.sh pruebas' }
-      post { always { sh './jenkins/controles.sh limpiar' } }
+      post {
+        always {
+          // resultado por prueba (Vitest + Jest) en «Test Result», con tendencia entre ejecuciones
+          junit allowEmptyResults: true, testResults: 'reportes/junit-*.xml'
+          sh './jenkins/controles.sh limpiar'
+        }
+      }
     }
 
     stage('Imágenes')                   { steps { sh './jenkins/controles.sh imagenes' } }
@@ -47,7 +53,22 @@ pipeline {
 
     stage('DAST (OWASP ZAP)') {
       steps { sh './jenkins/controles.sh dast' }
-      post { always { sh './jenkins/controles.sh limpiar' } }
+      post {
+        always {
+          publishHTML(target: [reportName: 'OWASP ZAP', reportDir: 'reportes', reportFiles: 'zap-baseline.html',
+                               allowMissing: true, keepAll: true, alwaysLinkToLastBuild: true])
+          sh './jenkins/controles.sh limpiar'
+        }
+      }
+    }
+
+    // Confirmación humana: con todos los controles en verde, una persona revisa el informe (Test Result, OWASP ZAP)
+    // y decide publicar. Sin respuesta en 30 min la ejecución se aborta y no se publica nada.
+    stage('Aprobación') {
+      options { timeout(time: 30, unit: 'MINUTES') }
+      steps {
+        input message: "¿Publicar la versión ${env.VERSION} en AWS?", ok: 'Publicar', submitter: 'admin'
+      }
     }
 
     stage('Publicar en AWS (pruebas)') {
@@ -70,5 +91,6 @@ pipeline {
     }
     success { echo "Versión ${env.VERSION}: pasó todos los controles y quedó publicada." }
     failure { echo "Versión ${env.VERSION}: BLOQUEADA. Revise la etapa en rojo y los informes en 'Artefactos' (reportes/)." }
+    aborted { echo "Versión ${env.VERSION}: NO PUBLICADA (publicación rechazada o sin aprobación en 30 min)." }
   }
 }

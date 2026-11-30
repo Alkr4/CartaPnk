@@ -5,3 +5,5 @@ git
 timestamper
 credentials-binding
 plain-credentials
+junit
+htmlpublisher
