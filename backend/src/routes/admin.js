@@ -26,6 +26,7 @@ router.get('/restaurantes', a.listaRestaurantes);
 router.post('/restaurantes', validarImagen, a.crearRestaurante);
 router.get('/restaurantes/:id', a.detalleRestaurante);
 router.put('/restaurantes/:id', validarImagen, a.editarRestaurante);
+router.patch('/restaurantes/:id', a.ocultarRestaurante);
 router.delete('/restaurantes/:id', a.eliminarRestaurante);
 
 // Cartas

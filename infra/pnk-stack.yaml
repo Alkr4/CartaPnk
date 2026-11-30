@@ -302,6 +302,7 @@ Resources:
   # ---------------------------------------------------------------- Balanceador de carga
   LoadBalancer:
     Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    DependsOn: GatewayAttachment   # sin IGW conectado, el ALB internet-facing falla al crear la pila
     Properties:
       Type: application
       Scheme: internet-facing

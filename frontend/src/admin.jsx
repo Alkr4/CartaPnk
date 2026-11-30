@@ -212,8 +212,12 @@ const CAMPOS_CUENTA = [
 
 // ------------------------------------------------------------------ pantallas
 function ListaRestaurantes() {
+  const { irA, fallo } = useContext(Panel);
   const d = useDatos('/admin/restaurantes');
   if (!d) return null;
+  // oculto: el sitio público responde 404 para ese restaurante hasta volver a publicarlo
+  const publicar = (r) => api('PATCH', '/admin/restaurantes/' + r.id, { oculto: !r.oculto })
+    .then(() => irA('/', { tipo: 'success', texto: r.oculto ? 'Restaurante publicado' : 'Restaurante oculto: su página muestra 404' })).catch(fallo);
   return (
     <>
       <div className="d-flex justify-content-between align-items-center mb-3">
@@ -221,7 +225,7 @@ function ListaRestaurantes() {
       </div>
       {d.restaurantes.length === 0 ? <p className="text-muted">Aún no hay restaurantes. Crea el primero.</p> : (
         <div className="table-responsive card card-body p-0"><table className="table align-middle m-0">
-          <thead><tr>{['', 'Nombre', 'Dirección', 'Contacto', 'Cartas', 'Comentarios', ''].map((t, i) => <th key={i}>{t}</th>)}</tr></thead>
+          <thead><tr>{['', 'Nombre', 'Dirección', 'Contacto', 'Cartas', 'Comentarios', 'Publicado', ''].map((t, i) => <th key={i}>{t}</th>)}</tr></thead>
           <tbody>
             {d.restaurantes.map((r) => (
               <tr key={r.id}>
@@ -230,6 +234,10 @@ function ListaRestaurantes() {
                 <td>{r.calle} {r.numero}, {r.comuna}</td>
                 <td>{r.fono}<br /><small className="text-muted">{r.email || ''}</small></td>
                 <td className="text-end">{r.cartas}</td><td className="text-end">{r.comentarios}</td>
+                <td><div className="form-check form-switch m-0">
+                  <input className="form-check-input" type="checkbox" role="switch" checked={!r.oculto} onChange={() => publicar(r)}
+                    aria-label={'Publicar ' + r.nombre} />
+                </div></td>
                 <td className="text-end text-nowrap">
                   <a className="btn btn-sm btn-outline-dark" href={'#/restaurantes/' + r.id}>Administrar</a>{' '}
                   <a className="btn btn-sm btn-outline-secondary" href={'/restaurantes/' + r.id} target="_blank" rel="noopener noreferrer">Ver</a>

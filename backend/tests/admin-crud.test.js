@@ -141,6 +141,22 @@ describe('panel: CRUD completo', () => {
     expect((await query('SELECT foto FROM restaurantes WHERE id = $1', [rid])).rows[0].foto).toBeNull();
   });
 
+  test('ocultar un restaurante: el sitio público responde 404 y el panel lo sigue mostrando', async () => {
+    const { agente, token } = await adminConToken();
+    const rid = (await multipart(agente.post('/api/admin/restaurantes'), token, RESTAURANTE)).body.id;
+    creados.push(rid);
+    const ocultar = (valor) => agente.patch(`/api/admin/restaurantes/${rid}`).set('X-CSRF-Token', token).send({ oculto: valor });
+
+    expect((await nuevoAgente().get(`/api/restaurantes/${rid}`)).status).toBe(200);
+    expect((await ocultar('true')).status).toBe(400); // sólo booleanos
+    expect((await ocultar(true)).status).toBe(200);
+    expect((await nuevoAgente().get(`/api/restaurantes/${rid}`)).status).toBe(404);
+    expect((await agente.get('/api/admin/restaurantes')).body.restaurantes.find((r) => r.id === rid).oculto).toBe(true);
+    expect((await agente.patch(`/api/admin/restaurantes/${rid}`).send({ oculto: false })).status).toBe(403); // sin CSRF
+    expect((await ocultar(false)).status).toBe(200);
+    expect((await nuevoAgente().get(`/api/restaurantes/${rid}`)).status).toBe(200);
+  });
+
   test('moderación: el administrador elimina un comentario', async () => {
     const { agente, token } = await adminConToken();
     const { rows: [u] } = await query('SELECT id FROM usuarios LIMIT 1');
