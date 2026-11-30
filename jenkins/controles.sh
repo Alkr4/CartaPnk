@@ -14,7 +14,7 @@
 #   ./jenkins/controles.sh limpiar       baja los contenedores de QA de esta ejecución
 #
 # Variables: VERSION (por defecto, el commit corto) · PROYECTO (nombre de Compose, por defecto pnk-ci) · REPORTES (carpeta)
-# Los informes quedan en reportes/ (SARIF/JSON/HTML) para archivarlos en Jenkins y adjuntarlos al informe.
+# Los informes quedan en reportes/ (SARIF/JSON/HTML y la salida de las pruebas) para archivarlos en Jenkins y adjuntarlos al informe.
 # =====================================================================================================================
 set -Eeuo pipefail
 
@@ -68,12 +68,13 @@ dependencias() {
   done
 }
 
+# La salida de las pruebas también queda en reportes/ como evidencia (pipefail conserva el código de salida a través de tee)
 pruebas() {
   paso "Frontend: lint (reglas de seguridad y anti-XSS) + pruebas (Vitest)"
   docker run --rm -v "${RAIZ}/frontend":/app -w /app "${NODE_IMG}" \
-    sh -c "npm ci --no-audit --no-fund && npm run lint && npm test"
+    sh -c "npm ci --no-audit --no-fund && npm run lint && npm test" 2>&1 | tee "${REPORTES}/pruebas-frontend.log"
   paso "Backend: lint + pruebas (Jest + Supertest contra PostgreSQL) + npm audit, en el ambiente QA"
-  "${COMPOSE[@]}" up --build --abort-on-container-exit --exit-code-from pruebas db pruebas
+  "${COMPOSE[@]}" up --build --abort-on-container-exit --exit-code-from pruebas db pruebas 2>&1 | tee "${REPORTES}/pruebas-backend.log"
 }
 
 imagenes() {
