@@ -9,7 +9,7 @@ ARG NODE_VERSION=24
 FROM node:${NODE_VERSION}-alpine AS base
 WORKDIR /app
 # tini: proceso init correcto (reenvía señales y evita procesos zombi)
-RUN apk add --no-cache tini
+RUN apk upgrade --no-cache && apk add --no-cache tini
 
 # ---------------------------------------------------------------- dependencias
 # npm acotado en memoria (--max-old-space-size) y sin auditoría/anuncios: el build debe poder correr en servidores de 1 GB de RAM
